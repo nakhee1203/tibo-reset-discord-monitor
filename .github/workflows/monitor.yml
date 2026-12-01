@@ -6,30 +6,46 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: tibo-reset-monitor
+  cancel-in-progress: false
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 10
     steps:
       - name: 코드 불러오기
         uses: actions/checkout@v7
-
       - name: Python 설치
         uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Restore optional AI cache
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/.cache/reset-monitor-ai-v1
+          key: reset-monitor-ai-v1-linux-py311
       - name: 티보 게시물 확인
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
           ALERT_AMBIGUOUS: "true"
           ALERT_COMPLETED: "false"
-        run: python monitor.py
-
+        run: python ai_classifier.py
       - name: 확인한 게시물 저장
+        if: always()
         run: |
+          if [ ! -f state.json ]; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add state.json
-          git diff --cached --quiet || git commit -m "Update monitor state"
-          git push
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update monitor state"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase || exit 1
+            sleep 2
+          done
+          exit 1
