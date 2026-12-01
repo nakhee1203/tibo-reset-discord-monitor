@@ -19,110 +19,32 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+
       - name: Restore optional AI cache
         uses: actions/cache@v4
         continue-on-error: true
         with:
           path: ~/.cache/reset-monitor-ai-v1
           key: reset-monitor-ai-v1-linux-py311
+
       - name: Check Claude and Antigravity
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
+        run: python extra_monitor.py
+
+      - name: Save independent monitor state
+        if: always()
         run: |
-          python - <<'PYCODE'
-          from ai_classifier import analyze, combine
-          import html
-          import json
-          import os
-          import re
-          import time
-          import xml.etree.ElementTree as ET
-          from datetime import datetime, timedelta, timezone
-          from pathlib import Path
-          from urllib.error import HTTPError
-          from urllib.request import Request, urlopen
-          
-          ACCOUNTS = {'ClaudeDevs': 'Claude / Claude Code', '_mohansolo': 'Google Antigravity'}
-          STATE = Path('extra-monitor-state.json')
-          UA = 'Mozilla/5.0 ResetMonitor/1.0 (RSS reader)'
-          STATUS = re.compile(r'https?://(?:www\.)?(?:x\.com|twitter\.com|fxtwitter\.com|fixupx\.com)/([\w]+)/status/(\d+)', re.I)
-          
-          
-          def matches(text, pattern):
-              return bool(re.search(pattern, text, re.I))
-          
-          
-          def classify(handle, text):
-              t = ' '.join(text.replace('’', "'").split())
-              quota = matches(t, r'\b(?:quota(?:s)?|limits?|allowances?|usage|credits?|5.hour|five.hour|weekly)\b')
-              reset = matches(t, r'\b(?:reset\w*|refresh\w*|refill\w*|replenish\w*|restore\w*)\b')
-              saved = matches(t, r'\b(?:saved|banked|free|one.time|claim|redeem)\b')
-              change = matches(t, r'\b(?:increas\w*|rais\w*|doubl\w*|boost\w*|extra|more|expand\w*|lift\w*|reduc\w*)\b')
-              future = matches(t, r'\b(?:will|tomorrow|tonight|soon|incoming|later today|next hour|going to|about to|plan(?:ning)? to)\b')
-              done = matches(t, r'\b(?:has been reset|have been reset|were reset|was reset|reset is live|reset everyone|already reset|just reset)\b')
-              negative = matches(t, r"\b(?:no (?:new )?reset|not resetting|won't reset|will not reset|no plans? to reset|not a reset)\b")
-              teaser = matches(t, r'\b(?:celebrat\w*|milestone|surprise|gift|thanksgiving|anniversary)\b') and future
-              all_models = matches(t, r'\b(?:all (?:the )?models|across (?:all|every) models?|every model|both (?:model )?(?:groups|pools))\b')
-              claude_gpt = matches(t, r'\b(?:claude|gpt(?:[- ]oss)?|non.gemini|third.party models?)\b')
-              gemini = matches(t, r'\bgemini\b')
-              if handle == '_mohansolo':
-                  if all_models:
-                      scope = '전체 모델 (Claude/GPT 포함 가능)' 
-                  elif claude_gpt and gemini:
-                      scope = 'Gemini 및 Claude/GPT 언급 — 세부 범위 확인'
-                  elif claude_gpt:
-                      scope = 'Claude/GPT 또는 외부 모델 언급 — 세부 범위 확인'
-                  elif gemini:
-                      scope = 'Gemini 언급 — Claude/GPT 초기화 확인 안 됨'
-                  else:
-                      scope = '모델 범위 미명시 — Claude/GPT 초기화 확인 안 됨'
-              else:
-                  scope = 'Anthropic 자체 서비스 — Antigravity 한도와 별개'
-              if negative:
-                  return 'NORMAL', '리셋 부정/제외 표현 — 원문 확인', scope
-              if reset and (quota or all_models or saved):
-                  if saved and handle == 'ClaudeDevs':
-                      kind = '저장형/무료 리셋 가능성 — 적용 방법 확인'
-                  elif done:
-                      kind = '리셋 완료/적용 공지 가능성'
-                  elif future:
-                      kind = '리셋 예고 가능성'
-                  else:
-                      kind = '리셋 공지 가능성 — 적용 시점 확인'
-                  return 'HIGH', kind, scope
-              if quota and change:
-                  return 'MEDIUM', '사용량 한도 변경 가능성 — 리셋과 별개일 수 있음', scope
-              if (reset and future) or teaser or (quota and future):
-                  return 'MEDIUM', '리셋/한도 변경 암시 — 미확정', scope
-              return 'NORMAL', '일반 게시물', scope
-          
-          
-          def clean(s):
-              return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', s or '')).split())
-          
-          
-          def parse_feed(raw, handle):
-              root = ET.fromstring(raw)
-              posts = {}
-              for item in root.iter('item'):
-                  m = STATUS.search(item.findtext('link', '') or item.findtext('guid', ''))
-                  if not m or m.group(1).lower() != handle.lower():
-                      continue
-                  post_id = m.group(2)
-                  title = clean(item.findtext('title', ''))
-                  desc = clean(item.findtext('description', ''))
-                  text = max((title, desc), key=len)
-                  if text:
-                      posts[post_id] = text
-              if not posts:
-                  raise ValueError('RSS has no usable posts from this account')
-              return posts
-          
-          
-          def fetch(handle):
-              for host in ('fxtwitter.com', 'fixupx.com'):
-                  try:
-                      req = Request(f'https://{host}/{handle}/feed.xml', headers={'User-Agent': UA, 'Accept': 'application/rss+xml, text/xml, */*'})
-                      with urlopen(req, timeout=18) as r:
-                          posts = parse_feed(r.read(8_000_000), handle)
+          if [ ! -f extra-monitor-state.json ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add extra-monitor-state.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update monitor state"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase || exit 1
+            sleep 2
+          done
+          exit 1
