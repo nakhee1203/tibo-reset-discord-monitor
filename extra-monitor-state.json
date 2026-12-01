@@ -2,11 +2,11 @@
   "ClaudeDevs": {
     "baseline": "2127508385369370627",
     "seen": [],
-    "failures": 2,
+    "failures": 0,
     "warned": false
   },
   "_mohansolo": {
-    "failures": 0,
+    "failures": 1,
     "warned": false,
     "baseline": "2127648858826223888",
     "seen": []
