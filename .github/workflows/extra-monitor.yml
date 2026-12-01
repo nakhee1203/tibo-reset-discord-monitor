@@ -13,18 +13,25 @@ concurrency:
 jobs:
   monitor:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
+      - name: Restore optional AI cache
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: ~/.cache/reset-monitor-ai-v1
+          key: reset-monitor-ai-v1-linux-py311
       - name: Check Claude and Antigravity
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
         run: |
           python - <<'PYCODE'
+          from ai_classifier import analyze, combine
           import html
           import json
           import os
@@ -119,8 +126,3 @@ jobs:
                       req = Request(f'https://{host}/{handle}/feed.xml', headers={'User-Agent': UA, 'Accept': 'application/rss+xml, text/xml, */*'})
                       with urlopen(req, timeout=18) as r:
                           posts = parse_feed(r.read(8_000_000), handle)
-                      print(f'@{handle}: {len(posts)} posts from {host}')
-                      return posts
-                  except Exception as e:
-                      print(f'@{handle}: {host} failed ({type(e).__name__})')
-              raise RuntimeError('Both RSS addresses failed (same provider)')
