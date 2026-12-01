@@ -6,8 +6,8 @@
     "warned": false
   },
   "_mohansolo": {
-    "failures": 3,
-    "warned": true,
+    "failures": 0,
+    "warned": false,
     "baseline": "2127648858826223888",
     "seen": []
   }
