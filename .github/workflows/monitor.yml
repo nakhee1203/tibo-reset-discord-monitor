@@ -33,7 +33,7 @@ jobs:
           DISCORD_MENTION: ${{ secrets.DISCORD_MENTION }}
           ALERT_AMBIGUOUS: "true"
           ALERT_COMPLETED: "false"
-        run: python ai_classifier.py
+        run: python rss_sources.py
       - name: 확인한 게시물 저장
         if: always()
         run: |
