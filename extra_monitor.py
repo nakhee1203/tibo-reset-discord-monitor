@@ -1,3 +1,4 @@
+from rss_sources import fetch_posts, FAIL_THRESHOLD, can_warn
 try:
     from ai_classifier import analyze, combine
 except ImportError:
@@ -95,16 +96,7 @@ def parse_feed(raw, handle):
 
 
 def fetch(handle):
-    for host in ('fxtwitter.com', 'fixupx.com'):
-        try:
-            req = Request(f'https://{host}/{handle}/feed.xml', headers={'User-Agent': UA, 'Accept': 'application/rss+xml, text/xml, */*'})
-            with urlopen(req, timeout=18) as r:
-                posts = parse_feed(r.read(8_000_000), handle)
-            print(f'@{handle}: {len(posts)} posts from {host}')
-            return posts
-        except Exception as e:
-            print(f'@{handle}: {host} failed ({type(e).__name__})')
-    raise RuntimeError('Both RSS addresses failed (same provider)')
+    return {p['id']: p['text'] for p in fetch_posts(handle)}
 
 
 def send(handle, title, text, urgent=False, url=None):
@@ -153,10 +145,13 @@ def process(handle, state):
     try:
         posts = fetch(handle)
     except Exception:
-        s['failures'] = min(3, s.get('failures', 0) + 1)
+        s['failures'] = min(FAIL_THRESHOLD, s.get('failures', 0) + 1)
         save(state)
-        if s['failures'] == 3 and not s.get('warned'):
-            send(handle, '⚠️ RSS 감시 장애', '3회 연속 새 게시물 조회 실패. 복구 후 재시도합니다.', True)
+        if s['failures'] >= FAIL_THRESHOLD and not s.get('warned'):
+            urgent = can_warn(s)
+            send(handle, '⚠️ 전체 RSS 감시 장애', f'모든 RSS 소스가 {FAIL_THRESHOLD}회 연속 조회 실패했습니다. 다음 실행에서 재시도합니다.', urgent)
+            if urgent:
+                s['rss_last_warning_at'] = time.time()
             s['warned'] = True
             save(state)
         return False
