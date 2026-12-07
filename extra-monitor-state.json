@@ -18,11 +18,11 @@
       "2128934723670233490",
       "2128934725549224160"
     ],
-    "failures": 1,
+    "failures": 0,
     "warned": false
   },
   "_mohansolo": {
-    "failures": 2,
+    "failures": 0,
     "warned": false,
     "baseline": "2127648858826223888",
     "seen": [
