@@ -680,6 +680,7 @@ def send_post(
             risk in {
                 "HIGH",
                 "MEDIUM",
+                "COMPLETED",
             }
         ),
     )

@@ -173,8 +173,12 @@ def process(handle, state):
             continue
         risk, kind, scope = classify(handle, posts[post_id])
         risk, ai_note = combine(risk, posts[post_id], analyze(handle, posts[post_id]))
+        if ai_note.startswith('최종 판정: ') and '원문 명시' in ai_note:
+            kind = ai_note.split(' · ', 1)[0].removeprefix('최종 판정: ')
+        elif risk != 'NORMAL' and kind == '일반 게시물':
+            kind = 'AI 보조 감지 — 원문 확인'
         kind = kind + '\n' + ai_note
-        label = {'HIGH': '🚨 HIGH', 'MEDIUM': '🟠 MEDIUM', 'NORMAL': '📝 NORMAL'}[risk]
+        label = {'HIGH': '🚨 HIGH', 'MEDIUM': '🟠 MEDIUM', 'COMPLETED': '✅ 리셋 완료', 'NORMAL': '📝 NORMAL'}[risk]
         kst = timezone(timedelta(hours=9))
         posted = datetime.fromtimestamp(((int(post_id) >> 22) + 1288834974657) / 1000, tz=kst)
         detected = datetime.now(kst)
