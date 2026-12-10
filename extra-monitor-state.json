@@ -36,13 +36,13 @@
       "2131114531279741384",
       "2131114535163658399"
     ],
-    "failures": 6,
-    "warned": true,
+    "failures": 0,
+    "warned": false,
     "rss_last_warning_at": 1796942728.9083798
   },
   "_mohansolo": {
-    "failures": 6,
-    "warned": true,
+    "failures": 0,
+    "warned": false,
     "baseline": "2127648858826223888",
     "seen": [
       "2128636020346483147",
