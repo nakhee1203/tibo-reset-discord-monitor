@@ -44,7 +44,7 @@
     "rss_last_warning_at": 1796942728.9083798
   },
   "_mohansolo": {
-    "failures": 0,
+    "failures": 1,
     "warned": false,
     "baseline": "2127648858826223888",
     "seen": [
