@@ -2,10 +2,10 @@
   "username": "thsottiaux",
   "last_seen_id": "2138805081932001443",
   "classifier_version": "3.1",
-  "feed_failure_count": 0,
+  "feed_failure_count": 1,
   "feed_failure_alerted": false,
   "initialized_at": "2026-08-27T17:59:33.557413+00:00",
-  "updated_at": "2027-01-01T11:20:25.547053+00:00",
+  "updated_at": "2027-01-01T11:25:21.285566+00:00",
   "retro_alerted_ids": [
     "2093573991965557198"
   ],
